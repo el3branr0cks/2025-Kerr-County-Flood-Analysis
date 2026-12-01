@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Web GIS Application</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Load Leaflet CSS & JavaScript -->
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <script src="https://unpkg.com"></script>
+  
+  <style>
+    body { margin: 0; padding: 0; }
+    #map { width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<script>
+  // 1. Initialize the map (centered on San Antonio; update coordinates to match your data)
+  const map = L.map('map').setView([29.4241, -98.4936], 11);
+
+  // 2. Add Basemaps
+  const lightMap = L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
+  }).addTo(map);
+
+  const satellite = L.tileLayer('https://arcgisonline.com{z}/{x}/{y}', {
+    attribution: 'Tiles &copy; Esri'
+  });
+
+  // 3. Create Layer Control (for toggling basemaps and your data layers)
+  const baseMaps = { "Light Map": lightMap, "Satellite": satellite };
+  const overlayMaps = {};
+  const layerControl = L.control.layers(baseMaps, overlayMaps).addTo(map);
+
+  // 4. Load your exported GeoJSON layer
+  fetch('layer1.geojson')
+    .then(response => response.json())
+    .then(data => {
+      const myLayer = L.geoJSON(data, {
+        onEachFeature: function (feature, layer) {
+          // Automatically lists all attribute fields in the popup
+          let popupContent = "<table>";
+          for (let key in feature.properties) {
+            popupContent += `<tr><td><b>${key}:</b></td><td>${feature.properties[key]}</td></tr>`;
+          }
+          popupContent += "</table>";
+          layer.bindPopup(popupContent);
+        }
+      }).addTo(map);
+
+      // Add layer to the toggle control and zoom map to fit your data
+      layerControl.addOverlay(myLayer, "My Data Layer");
+      map.fitBounds(myLayer.getBounds());
+    });
+</script>
+
+</body>
+</html>
